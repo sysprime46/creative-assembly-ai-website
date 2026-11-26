@@ -1,0 +1,361 @@
+---
+import Base from '../layouts/Base.astro';
+import PageHero from '../components/PageHero.astro';
+import CtaBand from '../components/CtaBand.astro';
+import { stack, stackCount } from '../data/stack';
+
+const pad = (n: number) => String(n).padStart(2, '0');
+
+const choices = [
+  {
+    title: 'Model-agnostic',
+    text: 'We pick models per task on quality, latency, cost and data rules, and design so you can switch when something better ships.',
+  },
+  {
+    title: 'In your cloud',
+    text: 'Deployed in your AWS, Azure or Google Cloud account, or inside Salesforce and Microsoft 365, under your identity and access policies.',
+  },
+  {
+    title: 'Boring where it counts',
+    text: 'Proven databases, schedulers and APIs underneath. Novelty is saved for the parts that actually create the value.',
+  },
+];
+---
+
+<Base
+  title="Tech stack"
+  description="The models, platforms, frameworks and business systems we build with: Claude, GPT, Gemini, Bedrock, Microsoft Foundry, Agentforce, Snowflake, Databricks, Power BI and more."
+>
+  <PageHero label="Tech">
+    <Fragment slot="title">The bill of <span class="serif accent">materials</span>.</Fragment>
+    <p class="lede">
+      Every system we deliver is assembled from proven parts. Here is the parts list, {stackCount} components across
+      {stack.length} assemblies, and what each one is for.
+    </p>
+  </PageHero>
+
+  <section class="choices">
+    <div class="container choices__grid">
+      {
+        choices.map((c, i) => (
+          <div class="choice reveal">
+            <p class="label choice__n">Spec {pad(i + 1)}</p>
+            <h2 class="choice__title">{c.title}</h2>
+            <p class="choice__text">{c.text}</p>
+          </div>
+        ))
+      }
+    </div>
+  </section>
+
+  <section class="section bom">
+    <div class="container bom__inner">
+      <nav class="bom__index" aria-label="Assemblies">
+        <p class="label">Assemblies</p>
+        <ol>
+          {
+            stack.map((g) => (
+              <li>
+                <a href={`#${g.code.toLowerCase()}`}>
+                  <span class="mono">{g.code}</span>
+                  <span>{g.title}</span>
+                </a>
+              </li>
+            ))
+          }
+        </ol>
+      </nav>
+
+      <div class="bom__tables">
+        {
+          stack.map((g) => (
+            <section id={g.code.toLowerCase()} class="bom-group reveal" aria-labelledby={`h-${g.code}`}>
+              <header class="bom-group__head">
+                <p class="bom-group__code mono">{g.code}</p>
+                <div>
+                  <h2 id={`h-${g.code}`} class="bom-group__title">
+                    {g.title}
+                  </h2>
+                  <p class="bom-group__blurb">{g.blurb}</p>
+                </div>
+                <p class="label bom-group__count">{pad(g.items.length)} parts</p>
+              </header>
+              <table class="bom-table">
+                <caption class="visually-hidden">{g.title}</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Part no.</th>
+                    <th scope="col">Component</th>
+                    <th scope="col">Used for</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {g.items.map((it, i) => (
+                    <tr>
+                      <td class="bom-table__part">
+                        {g.code}-{pad(i + 1)}
+                      </td>
+                      <th scope="row" class="bom-table__name">
+                        {it.name}
+                      </th>
+                      <td class="bom-table__use">{it.use}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </section>
+          ))
+        }
+
+        <p class="bom__note">
+          <span class="label">Not listed?</span>
+          If a system has an API, a database or even a reliable export, we can usually connect it. Ask us about yours.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <CtaBand
+    title="Wondering how it fits your stack?"
+    text="Send us a list of the systems you run today. We will sketch where AI and automation would plug in, and what we would leave alone."
+  />
+</Base>
+
+<style>
+  .choices {
+    background: linear-gradient(180deg, var(--paper-2) 0%, var(--paper) 100%);
+  }
+
+  .choices__grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .choice {
+    display: grid;
+    gap: 0.75rem;
+    align-content: start;
+    padding: clamp(2rem, 4vw, 3rem) clamp(1.25rem, 3vw, 2.5rem) clamp(2rem, 4vw, 3rem) 0;
+  }
+
+  .choice + .choice {
+    padding-left: clamp(1.25rem, 3vw, 2.5rem);
+    border-left: 1px solid var(--line-2);
+  }
+
+  .choice__n {
+    color: var(--teal-deep);
+  }
+
+  .choice__title {
+    font-size: var(--text-xl);
+    font-stretch: 114%;
+    letter-spacing: -0.025em;
+  }
+
+  .choice__text {
+    color: var(--ink-2);
+  }
+
+  @media (max-width: 860px) {
+    .choices__grid {
+      grid-template-columns: 1fr;
+    }
+
+    .choice + .choice {
+      padding-left: 0;
+      border-left: 0;
+      border-top: 1px solid var(--line-2);
+    }
+  }
+
+  .bom__inner {
+    display: grid;
+    grid-template-columns: 14rem minmax(0, 1fr);
+    gap: clamp(2rem, 5vw, 5rem);
+  }
+
+  .bom__index {
+    position: sticky;
+    top: calc(var(--header-h) + 2rem);
+    align-self: start;
+  }
+
+  .bom__index ol {
+    margin-top: 1rem;
+    list-style: none;
+    border-top: 1px solid var(--line-2);
+  }
+
+  .bom__index a {
+    display: grid;
+    grid-template-columns: 2.75rem minmax(0, 1fr);
+    gap: 0.5rem;
+    padding: 0.55rem 0;
+    border-bottom: 1px solid var(--line);
+    font-size: var(--text-sm);
+    text-decoration: none;
+    color: var(--ink-2);
+    transition: color 0.2s var(--ease);
+  }
+
+  .bom__index a .mono {
+    font-size: var(--text-xs);
+    padding-top: 0.15rem;
+    color: var(--teal-deep);
+  }
+
+  .bom__index a:hover {
+    color: var(--ink);
+  }
+
+  .bom__tables {
+    display: grid;
+    gap: clamp(3rem, 6vw, 4.5rem);
+  }
+
+  .bom-group__head {
+    display: grid;
+    grid-template-columns: 4.5rem minmax(0, 1fr) auto;
+    gap: 1rem 1.5rem;
+    align-items: start;
+    padding-bottom: 1.1rem;
+    border-bottom: 1px solid var(--ink);
+  }
+
+  .bom-group__code {
+    padding: 0.3rem 0.5rem;
+    background: var(--ink);
+    color: var(--paper);
+    font-size: var(--text-xs);
+    letter-spacing: 0.1em;
+    text-align: center;
+  }
+
+  .bom-group__title {
+    font-size: var(--text-xl);
+    font-stretch: 114%;
+    letter-spacing: -0.025em;
+  }
+
+  .bom-group__blurb {
+    margin-top: 0.35rem;
+    color: var(--ink-2);
+    font-size: var(--text-sm);
+  }
+
+  .bom-group__count {
+    padding-top: 0.35rem;
+  }
+
+  .bom-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: var(--text-sm);
+  }
+
+  .bom-table thead th {
+    padding: 0.7rem 0.75rem 0.55rem 0;
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    font-weight: 500;
+    letter-spacing: 0.12em;
+    text-align: left;
+    text-transform: uppercase;
+    color: var(--ink-3);
+    border-bottom: 1px solid var(--line-2);
+  }
+
+  .bom-table td,
+  .bom-table tbody th {
+    padding: 0.8rem 0.75rem 0.8rem 0;
+    border-bottom: 1px solid var(--line);
+    text-align: left;
+    vertical-align: top;
+  }
+
+  .bom-table tbody tr {
+    transition: background-color 0.2s var(--ease);
+  }
+
+  .bom-table tbody tr:hover {
+    background: var(--white);
+  }
+
+  .bom-table__part {
+    width: 7rem;
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    color: var(--teal-deep);
+    white-space: nowrap;
+  }
+
+  .bom-table__name {
+    width: 40%;
+    font-weight: 600;
+  }
+
+  .bom-table__use {
+    color: var(--ink-2);
+  }
+
+  .bom__note {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1rem;
+    align-items: baseline;
+    padding: 1.4rem 1.5rem;
+    border: 1px dashed var(--line-2);
+    color: var(--ink-2);
+  }
+
+  .bom__note .label {
+    color: var(--teal-deep);
+  }
+
+  @media (max-width: 960px) {
+    .bom__inner {
+      grid-template-columns: 1fr;
+    }
+
+    .bom__index {
+      display: none;
+    }
+  }
+
+  @media (max-width: 640px) {
+    .bom-group__head {
+      grid-template-columns: 4rem minmax(0, 1fr);
+    }
+
+    .bom-group__count {
+      display: none;
+    }
+
+    .bom-table thead {
+      display: none;
+    }
+
+    .bom-table tr {
+      display: grid;
+      grid-template-columns: 5.5rem minmax(0, 1fr);
+      padding: 0.75rem 0;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .bom-table td,
+    .bom-table tbody th {
+      padding: 0;
+      border: 0;
+    }
+
+    .bom-table__use {
+      grid-column: 2;
+      margin-top: 0.25rem;
+    }
+
+    .bom-table__name {
+      width: auto;
+    }
+  }
+</style>

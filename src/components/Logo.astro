@@ -1,0 +1,69 @@
+---
+import { Image } from 'astro:assets';
+import logo from '../assets/brand/logo.png';
+import logoReversed from '../assets/brand/logo-reversed.png';
+import { site } from '../config/site';
+
+interface Props {
+  variant?: 'default' | 'reversed';
+  height?: number;
+}
+
+const { variant = 'default', height = 32 } = Astro.props;
+const src = variant === 'reversed' ? logoReversed : logo;
+const width = Math.round((src.width / src.height) * height);
+---
+
+<a href="/" class:list={['brand', `brand--${variant}`]} aria-label={`${site.name} home`}>
+  <Image src={src} alt="" width={width} height={height} densities={[1, 2, 3]} loading="eager" class="brand__mark" />
+  <span class="brand__word">
+    {site.wordmark.base}
+    {site.wordmark.suffix && <span class="brand__suffix">{site.wordmark.suffix}</span>}
+  </span>
+</a>
+
+<style>
+  .brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.7rem;
+    text-decoration: none;
+    flex-shrink: 0;
+  }
+
+  .brand__mark {
+    width: auto;
+    transition: transform 0.5s var(--ease);
+  }
+
+  .brand:hover .brand__mark {
+    transform: rotate(-6deg) scale(1.04);
+  }
+
+  .brand__word {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 0.35rem;
+    font-size: 1.02rem;
+    font-stretch: 118%;
+    font-weight: 650;
+    letter-spacing: -0.03em;
+    line-height: 1;
+    white-space: nowrap;
+  }
+
+  .brand__suffix {
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    font-weight: 500;
+    font-stretch: normal;
+    letter-spacing: 0.06em;
+    padding: 0.18rem 0.35rem 0.14rem;
+    border: 1px solid currentColor;
+    color: var(--teal-deep);
+  }
+
+  .brand--reversed .brand__suffix {
+    color: var(--teal-bright);
+  }
+</style>

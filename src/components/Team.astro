@@ -1,0 +1,84 @@
+---
+/** Renders nothing until src/content/team has at least one non-draft entry. */
+import { Image } from 'astro:assets';
+import { getCollection, render } from 'astro:content';
+import SectionLabel from './SectionLabel.astro';
+
+interface Props {
+  num?: string;
+}
+const { num } = Astro.props;
+
+const people = (await getCollection('team', ({ data }) => !data.draft)).sort((a, b) => a.data.order - b.data.order);
+const rendered = await Promise.all(people.map(async (p) => ({ p, Content: (await render(p)).Content })));
+---
+
+{
+  people.length > 0 && (
+    <section class="section team">
+      <div class="container">
+        <SectionLabel num={num} text="The people you will work with" />
+        <ul class="team__grid">
+          {rendered.map(({ p, Content }) => (
+            <li class="person reveal">
+              {p.data.photo && (
+                <div class="person__photo duotone chamfer">
+                  <Image src={p.data.photo} alt={`Portrait of ${p.data.name}`} widths={[320, 640]} sizes="320px" />
+                </div>
+              )}
+              <h3 class="person__name">{p.data.name}</h3>
+              <p class="label">
+                {p.data.role}
+                {p.data.location && ` · ${p.data.location}`}
+              </p>
+              <div class="person__bio">
+                <Content />
+              </div>
+              {p.data.linkedin && (
+                <a href={p.data.linkedin} class="link-arrow" rel="noopener" target="_blank">
+                  LinkedIn ↗
+                </a>
+              )}
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  )
+}
+
+<style>
+  .team__grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
+    gap: 3rem 2rem;
+    margin-top: 2.5rem;
+    list-style: none;
+  }
+
+  .person {
+    display: grid;
+    gap: 0.6rem;
+    align-content: start;
+  }
+
+  .person__photo {
+    aspect-ratio: 4 / 5;
+    margin-bottom: 0.6rem;
+  }
+
+  .person__name {
+    font-size: var(--text-lg);
+    font-stretch: 110%;
+  }
+
+  .person__bio {
+    color: var(--ink-2);
+    font-size: var(--text-sm);
+  }
+
+  .person .link-arrow {
+    justify-self: start;
+    margin-top: 0.4rem;
+  }
+</style>

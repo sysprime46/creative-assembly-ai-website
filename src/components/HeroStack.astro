@@ -1,0 +1,496 @@
+---
+/**
+ * Exploded isometric view of the "assembled stack": four plates that drop into place.
+ * Existing systems are drawn as line art; the AI layer we add is the solid teal plate.
+ */
+const W = 640;
+const H = 560;
+const A = 132; // half-width of a plate
+const B = A * Math.tan(Math.PI / 6); // half-height (isometric)
+const T = 14; // plate thickness
+const CX = 250;
+const GAP = 120;
+const FIRST = 16 + B;
+
+type Pt = [number, number];
+const f = (n: number) => n.toFixed(1);
+const pts = (list: Pt[]) => list.map(([x, y]) => `${f(x)},${f(y)}`).join(' ');
+/** point on a plate's top face: u → right-down, v → left-down, z → up */
+const P = (cy: number, u: number, v: number, z = 0): Pt => [CX + (u - v) * A, cy - B + (u + v) * B - z];
+
+const plate = (cy: number) => ({
+  top: pts([P(cy, 0, 0), P(cy, 1, 0), P(cy, 1, 1), P(cy, 0, 1)]),
+  left: pts([P(cy, 0, 1), P(cy, 1, 1), [CX, cy + B + T], [CX - A, cy + T]]),
+  right: pts([P(cy, 1, 1), P(cy, 1, 0), [CX + A, cy + T], [CX, cy + B + T]]),
+  /** maps the unit square onto the top face */
+  matrix: `matrix(${f(A)} ${f(B)} ${f(-A)} ${f(B)} ${f(CX)} ${f(cy - B)})`,
+});
+
+const box = (cy: number, u: number, v: number, du: number, dv: number, h: number) => {
+  const a = P(cy, u, v);
+  const b = P(cy, u + du, v);
+  const c = P(cy, u + du, v + dv);
+  const d = P(cy, u, v + dv);
+  const up = (p: Pt): Pt => [p[0], p[1] - h];
+  return {
+    top: pts([up(a), up(b), up(c), up(d)]),
+    left: pts([d, c, up(c), up(d)]),
+    right: pts([b, c, up(c), up(b)]),
+  };
+};
+
+const layers = [
+  { n: '04', title: 'Agents & apps', sub: 'Copilots · agents · chat' },
+  { n: '03', title: 'Models & retrieval', sub: 'LLMs · RAG · evals' },
+  { n: '02', title: 'Data platform', sub: 'Warehouse · ELT · BI' },
+  { n: '01', title: 'Systems of record', sub: 'ERP · CRM · HR · finance' },
+].map((l, i) => ({ ...l, cy: FIRST + i * GAP }));
+
+const [l4, l3, l2, l1] = layers.map((l) => ({ ...l, geo: plate(l.cy) }));
+
+// raised blocks on the AI plate (sorted back to front)
+const blocks = [
+  box(l4.cy, 0.16, 0.2, 0.24, 0.22, 22),
+  box(l4.cy, 0.52, 0.14, 0.26, 0.22, 36),
+  box(l4.cy, 0.3, 0.56, 0.22, 0.26, 16),
+  box(l4.cy, 0.64, 0.58, 0.2, 0.2, 28),
+];
+
+// model graph nodes on plate 03 (unit coordinates)
+const nodes: Pt[] = [
+  [0.3, 0.42],
+  [0.56, 0.3],
+  [0.82, 0.38],
+  [0.5, 0.62],
+  [0.28, 0.82],
+  [0.74, 0.74],
+  [0.9, 0.86],
+];
+const edges: [number, number][] = [
+  [0, 1],
+  [1, 2],
+  [0, 3],
+  [1, 3],
+  [3, 4],
+  [3, 5],
+  [2, 5],
+  [5, 6],
+];
+const hot = new Set([3, 5]);
+
+// data cells on plate 02
+const cells: Pt[] = [
+  [3, 2],
+  [4, 2],
+  [2, 3],
+  [4, 4],
+  [5, 3],
+  [3, 5],
+  [1, 4],
+];
+
+const systemsTiles = [
+  { u: 0.38, v: 0.38, t: 'ERP' },
+  { u: 0.68, v: 0.38, t: 'CRM' },
+  { u: 0.38, v: 0.68, t: 'HR' },
+  { u: 0.68, v: 0.68, t: 'FIN' },
+];
+
+const guideX = [CX - A, CX + A];
+const LABEL_X = 404;
+const pct = (n: number, of: number) => `${((n / of) * 100).toFixed(3)}%`;
+---
+
+<figure class="stack crop-marks" aria-labelledby="stack-caption">
+  <svg class="stack__svg" viewBox={`0 0 ${W} ${H}`} role="img" aria-labelledby="stack-title">
+    <title id="stack-title">
+      Isometric diagram: systems of record, a data platform and AI models stacked beneath an agents and apps layer
+    </title>
+    <defs>
+      <pattern id="hatch" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+        <rect width="5" height="5" fill="var(--paper-2)"></rect>
+        <line x1="0" y1="0" x2="0" y2="5" stroke="var(--line-2)" stroke-width="1"></line>
+      </pattern>
+      <linearGradient id="teal-top" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#4fd0b7"></stop>
+        <stop offset="1" stop-color="#2ba89a"></stop>
+      </linearGradient>
+      <linearGradient id="teal-left" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0" stop-color="#1f8b80"></stop>
+        <stop offset="1" stop-color="#1a7a70"></stop>
+      </linearGradient>
+    </defs>
+
+    <!-- dimension line -->
+    <g class="stack__dim">
+      <line x1="44" y1={f(l4.cy)} x2="44" y2={f(l1.cy)}></line>
+      <line x1="38" y1={f(l4.cy)} x2="50" y2={f(l4.cy)}></line>
+      <line x1="38" y1={f(l1.cy)} x2="50" y2={f(l1.cy)}></line>
+      <text x="34" y={f((l4.cy + l1.cy) / 2)} transform={`rotate(-90 34 ${f((l4.cy + l1.cy) / 2)})`} text-anchor="middle">
+        ONE ASSEMBLED SYSTEM
+      </text>
+    </g>
+
+    <!-- assembly guide lines + data packets -->
+    <g class="stack__guides">
+      {
+        [l4, l3, l2].map((upper, i) => {
+          const lower = layers[i + 1];
+          return guideX.map((x) => <line x1={f(x)} y1={f(upper.cy + T + 3)} x2={f(x)} y2={f(lower.cy - 3)} />);
+        })
+      }
+    </g>
+    <g class="stack__packets">
+      {
+        [l4, l3, l2].map((_, i) => {
+          const lower = layers[i + 1];
+          return guideX.map((x, j) => (
+            <circle
+              cx={f(x)}
+              cy={f(lower.cy - 4)}
+              r="2.6"
+              style={`--rise:${f(-(GAP - T - 8))}px; --delay:${(i * 0.9 + j * 1.7 + 2.2).toFixed(2)}s`}
+            />
+          ));
+        })
+      }
+    </g>
+
+    <!-- 01 systems of record -->
+    <g class="plate" style="--d: .15s">
+      <polygon points={l1.geo.left} fill="url(#hatch)" class="edge"></polygon>
+      <polygon points={l1.geo.right} fill="url(#hatch)" class="edge"></polygon>
+      <polygon points={l1.geo.top} fill="var(--white)" class="edge"></polygon>
+      <g transform={l1.geo.matrix}>
+        {systemsTiles.map((s) => <rect x={s.u} y={s.v} width="0.26" height="0.26" class="tile" />)}
+      </g>
+      {
+        systemsTiles.map((s) => {
+          const [x, y] = P(l1.cy, s.u + 0.13, s.v + 0.17);
+          return (
+            <text transform={`matrix(0.866 0.5 -0.866 0.5 ${f(x)} ${f(y)})`} class="tile-text" text-anchor="middle">
+              {s.t}
+            </text>
+          );
+        })
+      }
+    </g>
+
+    <!-- 02 data platform -->
+    <g class="plate" style="--d: .4s">
+      <polygon points={l2.geo.left} fill="url(#hatch)" class="edge"></polygon>
+      <polygon points={l2.geo.right} fill="url(#hatch)" class="edge"></polygon>
+      <polygon points={l2.geo.top} fill="var(--white)" class="edge"></polygon>
+      <g transform={l2.geo.matrix}>
+        {cells.map(([i, j]) => <rect x={i / 6} y={j / 6} width={1 / 6} height={1 / 6} class="cell" />)}
+        {
+          [1, 2, 3, 4, 5].map((i) => (
+            <>
+              <line x1={i / 6} y1="0" x2={i / 6} y2="1" class="grid" />
+              <line x1="0" y1={i / 6} x2="1" y2={i / 6} class="grid" />
+            </>
+          ))
+        }
+      </g>
+    </g>
+
+    <!-- 03 models & retrieval -->
+    <g class="plate" style="--d: .65s">
+      <polygon points={l3.geo.left} fill="url(#hatch)" class="edge"></polygon>
+      <polygon points={l3.geo.right} fill="url(#hatch)" class="edge"></polygon>
+      <polygon points={l3.geo.top} fill="var(--white)" class="edge"></polygon>
+      <g transform={l3.geo.matrix}>
+        {
+          edges.map(([a, b]) => (
+            <line x1={nodes[a][0]} y1={nodes[a][1]} x2={nodes[b][0]} y2={nodes[b][1]} class="graph-edge" />
+          ))
+        }
+        {nodes.map(([u, v], i) => <circle cx={u} cy={v} r="0.038" class:list={['node', { 'node--hot': hot.has(i) }]} />)}
+      </g>
+    </g>
+
+    <!-- 04 agents & apps (the AI layer) -->
+    <g class="plate plate--ai" style="--d: .95s">
+      <polygon points={l4.geo.left} fill="url(#teal-left)" class="edge edge--ai"></polygon>
+      <polygon points={l4.geo.right} fill="#16695f" class="edge edge--ai"></polygon>
+      <polygon points={l4.geo.top} fill="url(#teal-top)" class="edge edge--ai"></polygon>
+      {
+        blocks.map((b) => (
+          <g class="block">
+            <polygon points={b.left} fill="var(--paper-2)" class="edge" />
+            <polygon points={b.right} fill="var(--paper-3)" class="edge" />
+            <polygon points={b.top} fill="var(--white)" class="edge" />
+          </g>
+        ))
+      }
+    </g>
+
+    <!-- leader lines -->
+    <g class="stack__leaders">
+      {
+        layers.map((l) => (
+          <>
+            <circle cx={f(CX + A)} cy={f(l.cy)} r="3" class="leader-dot" />
+            <path d={`M${f(CX + A + 6)} ${f(l.cy)} H${LABEL_X - 10}`} class="leader" pathLength="1" />
+          </>
+        ))
+      }
+    </g>
+  </svg>
+
+  {
+    layers.map((l, i) => (
+      <div class="stack__label" style={`top:${pct(l.cy, H)}; left:${pct(LABEL_X, W)}; --i:${i}`}>
+        <span class="stack__num">{l.n}</span>
+        <span class="stack__title">{l.title}</span>
+        <span class="stack__sub">{l.sub}</span>
+      </div>
+    ))
+  }
+
+  <figcaption id="stack-caption" class="stack__caption label">Fig. 1 · The assembled stack</figcaption>
+</figure>
+
+<style>
+  .stack {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 640 / 560;
+    margin: 0;
+  }
+
+  .stack__svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+
+  .edge {
+    stroke: var(--ink);
+    stroke-width: 1;
+    stroke-linejoin: round;
+  }
+
+  .edge--ai {
+    stroke: #0f514b;
+  }
+
+  .tile {
+    fill: var(--paper);
+    stroke: var(--ink);
+    stroke-width: 1;
+    vector-effect: non-scaling-stroke;
+  }
+
+  .tile-text {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 500;
+    fill: var(--ink);
+    letter-spacing: 0.04em;
+  }
+
+  .cell {
+    fill: var(--teal-wash);
+  }
+
+  .grid {
+    stroke: var(--line-2);
+    stroke-width: 1;
+    vector-effect: non-scaling-stroke;
+  }
+
+  .graph-edge {
+    stroke: var(--ink-3);
+    stroke-width: 1;
+    vector-effect: non-scaling-stroke;
+  }
+
+  .node {
+    fill: var(--white);
+    stroke: var(--ink);
+    stroke-width: 1;
+    vector-effect: non-scaling-stroke;
+  }
+
+  .node--hot {
+    fill: var(--teal);
+  }
+
+  .stack__dim line {
+    stroke: var(--ink-3);
+    stroke-width: 1;
+  }
+
+  .stack__dim text {
+    font-family: var(--font-mono);
+    font-size: 9.5px;
+    letter-spacing: 0.18em;
+    fill: var(--ink-3);
+  }
+
+  .stack__guides line {
+    stroke: var(--ink-3);
+    stroke-width: 1;
+    stroke-dasharray: 3 4;
+  }
+
+  .stack__packets circle {
+    fill: var(--teal);
+    opacity: 0;
+  }
+
+  .leader {
+    fill: none;
+    stroke: var(--ink);
+    stroke-width: 1;
+  }
+
+  .leader-dot {
+    fill: var(--paper);
+    stroke: var(--ink);
+    stroke-width: 1;
+  }
+
+  .stack__label {
+    position: absolute;
+    display: grid;
+    gap: 0.15rem;
+    transform: translateY(-50%);
+    line-height: 1.2;
+  }
+
+  .stack__num {
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    font-weight: 500;
+    color: var(--teal-deep);
+    letter-spacing: 0.1em;
+  }
+
+  .stack__title {
+    font-size: clamp(0.82rem, 0.7rem + 0.4vw, 1rem);
+    font-stretch: 112%;
+    font-weight: 620;
+    letter-spacing: -0.015em;
+    white-space: nowrap;
+  }
+
+  .stack__sub {
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    color: var(--ink-3);
+    white-space: nowrap;
+  }
+
+  .stack__caption {
+    position: absolute;
+    left: 0;
+    bottom: -2rem;
+  }
+
+  /* ── motion ── */
+  @media (prefers-reduced-motion: no-preference) {
+    .plate {
+      animation: plate-drop 1s var(--ease) both;
+      animation-delay: var(--d);
+    }
+
+    .leader {
+      stroke-dasharray: 1;
+      stroke-dashoffset: 1;
+      animation: draw 0.7s var(--ease) forwards;
+      animation-delay: 1.6s;
+    }
+
+    .leader-dot {
+      animation: fade 0.4s var(--ease) both;
+      animation-delay: 1.5s;
+    }
+
+    .stack__label {
+      animation: label-in 0.7s var(--ease) both;
+      animation-delay: calc(1.8s + var(--i) * 0.08s);
+    }
+
+    .stack__packets circle {
+      animation: packet 3.6s ease-in-out infinite;
+      animation-delay: var(--delay);
+    }
+
+    .block {
+      animation: fade 0.5s var(--ease) both;
+      animation-delay: 1.4s;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .stack__packets {
+      display: none;
+    }
+  }
+
+  @keyframes plate-drop {
+    from {
+      opacity: 0;
+      transform: translateY(-46px);
+    }
+
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  @keyframes draw {
+    to {
+      stroke-dashoffset: 0;
+    }
+  }
+
+  @keyframes fade {
+    from {
+      opacity: 0;
+    }
+  }
+
+  @keyframes label-in {
+    from {
+      opacity: 0;
+      transform: translate(-8px, -50%);
+    }
+  }
+
+  @keyframes packet {
+    0% {
+      opacity: 0;
+      transform: translateY(0);
+    }
+
+    15% {
+      opacity: 1;
+    }
+
+    70% {
+      opacity: 1;
+    }
+
+    100% {
+      opacity: 0;
+      transform: translateY(var(--rise));
+    }
+  }
+
+  @media (max-width: 520px) {
+    .stack__sub {
+      display: none;
+    }
+
+    .stack__title {
+      white-space: normal;
+      max-width: 7.5rem;
+    }
+  }
+</style>

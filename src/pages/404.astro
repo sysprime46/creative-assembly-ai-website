@@ -1,0 +1,50 @@
+---
+import Base from '../layouts/Base.astro';
+import { nav } from '../config/site';
+---
+
+<Base title="Page not found" noindex>
+  <section class="nf">
+    <div class="container nf__inner">
+      <p class="label nf__code">Part no. ERR-404</p>
+      <h1 class="display nf__title">This part isn't in the <span class="serif accent">assembly</span>.</h1>
+      <p class="lede">The page may have moved, or the link has a typo. These parts are all accounted for:</p>
+      <ul class="nf__links">
+        <li><a href="/" class="link-arrow">Home <span class="arrow" aria-hidden="true">→</span></a></li>
+        {
+          nav.map((n) => (
+            <li>
+              <a href={n.href} class="link-arrow">
+                {n.label} <span class="arrow" aria-hidden="true">→</span>
+              </a>
+            </li>
+          ))
+        }
+        <li><a href="/contact" class="link-arrow">Contact <span class="arrow" aria-hidden="true">→</span></a></li>
+      </ul>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .nf {
+    padding-block: clamp(5rem, 12vw, 10rem);
+  }
+
+  .nf__code {
+    color: var(--teal-deep);
+  }
+
+  .nf__title {
+    margin: 1.5rem 0 1.75rem;
+    max-width: 14ch;
+  }
+
+  .nf__links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem 2rem;
+    margin-top: 2.5rem;
+    list-style: none;
+  }
+</style>

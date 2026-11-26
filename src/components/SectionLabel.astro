@@ -1,0 +1,14 @@
+---
+interface Props {
+  num?: string;
+  text: string;
+  class?: string;
+}
+const { num, text, class: className } = Astro.props;
+---
+
+<p class:list={['section-label', className]}>
+  {num && <span class="section-label__num">{num}</span>}
+  <span class="section-label__rule" aria-hidden="true"></span>
+  <span>{text}</span>
+</p>

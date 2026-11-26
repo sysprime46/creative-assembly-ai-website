@@ -1,0 +1,136 @@
+---
+import Icon from './Icon.astro';
+import { site, linkedin } from '../config/site';
+
+interface Props {
+  title?: string;
+  text?: string;
+}
+
+const {
+  title = 'Bring us the process that eats your week.',
+  text = 'Tell us where the hours go. We will come back with what is worth automating first, what it needs from your systems, and what it would return.',
+} = Astro.props;
+---
+
+<section class="cta">
+  <div class="container cta__inner">
+    <div class="cta__copy">
+      <p class="label cta__label">Next step</p>
+      <h2 class="h2 cta__title">{title}</h2>
+      <p class="cta__text">{text}</p>
+    </div>
+    <div class="cta__actions">
+      <a href="/contact" class="btn">Start a project <span class="arrow" aria-hidden="true">→</span></a>
+      {
+        site.bookingUrl && (
+          <a href={site.bookingUrl} class="btn btn--paper" rel="noopener" target="_blank">
+            <Icon name="calendar" size={16} />
+            Book a call <span aria-hidden="true">↗</span>
+          </a>
+        )
+      }
+      <a href={`mailto:${site.email}`} class="cta__mail"><Icon name="mail" size={17} />{site.email}</a>
+      {
+        linkedin && (
+          <a href={linkedin.href} class="cta__mail" rel="noopener" target="_blank">
+            <Icon name="linkedin" size={17} />
+            LinkedIn ↗
+          </a>
+        )
+      }
+    </div>
+  </div>
+  <svg class="cta__art" viewBox="0 0 400 300" aria-hidden="true">
+    <g fill="none" stroke="currentColor" stroke-width="1">
+      <path d="M200 20 L360 112 L200 204 L40 112 Z"></path>
+      <path d="M40 112 L40 132 L200 224 L360 132 L360 112"></path>
+      <path d="M200 204 L200 224"></path>
+      <path d="M200 70 L280 116 L200 162 L120 116 Z" stroke-dasharray="4 5"></path>
+      <path d="M40 152 L200 244 L360 152" stroke-dasharray="4 5" opacity=".6"></path>
+      <path d="M40 172 L200 264 L360 172" stroke-dasharray="4 5" opacity=".35"></path>
+    </g>
+  </svg>
+</section>
+
+<style>
+  .cta {
+    position: relative;
+    overflow: hidden;
+    background:
+      radial-gradient(36rem 24rem at 88% 20%, rgb(255 255 255 / 0.22), transparent 70%),
+      linear-gradient(120deg, #48cfb6 0%, var(--teal-bright) 45%, #2fb3a0 100%);
+    color: var(--ink);
+    padding-block: clamp(4rem, 8vw, 6.5rem);
+  }
+
+  .cta__inner {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+    gap: 2.5rem 4rem;
+    align-items: end;
+  }
+
+  .cta__label {
+    color: var(--teal-ink);
+  }
+
+  .cta__title {
+    margin-top: 1rem;
+    max-width: 15ch;
+  }
+
+  .cta__text {
+    margin-top: 1.5rem;
+    max-width: 34rem;
+    font-size: var(--text-lg);
+    line-height: 1.5;
+    color: rgb(28 38 44 / 0.82);
+  }
+
+  .cta__actions {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 1rem;
+  }
+
+  .cta__mail {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    font-family: var(--font-mono);
+    font-size: var(--text-sm);
+    text-decoration: none;
+    border-bottom: 1px solid currentColor;
+    padding-bottom: 0.2rem;
+  }
+
+  .cta__art {
+    position: absolute;
+    right: -4%;
+    top: 50%;
+    width: min(46vw, 560px);
+    transform: translateY(-50%);
+    color: var(--teal-ink);
+    opacity: 0.35;
+    pointer-events: none;
+  }
+
+  @media (max-width: 860px) {
+    .cta__inner {
+      grid-template-columns: 1fr;
+      align-items: start;
+    }
+
+    .cta__art {
+      width: 90vw;
+      top: auto;
+      bottom: -30%;
+      transform: none;
+      opacity: 0.2;
+    }
+  }
+</style>

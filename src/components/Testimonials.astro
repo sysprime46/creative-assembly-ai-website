@@ -1,0 +1,64 @@
+---
+/** Renders nothing until src/content/testimonials has at least one non-draft entry. */
+import { getCollection } from 'astro:content';
+import SectionLabel from './SectionLabel.astro';
+
+const items = (await getCollection('testimonials', ({ data }) => !data.draft)).sort(
+  (a, b) => a.data.order - b.data.order,
+);
+---
+
+{
+  items.length > 0 && (
+    <section class="section testimonials">
+      <div class="container">
+        <SectionLabel text="In their words" />
+        <div class="testimonials__list">
+          {items.map((t) => (
+            <figure class="quote reveal">
+              <blockquote>
+                <p>“{t.data.quote}”</p>
+              </blockquote>
+              <figcaption>
+                <span class="quote__author">{t.data.author}</span>
+                <span class="label">
+                  {t.data.role}
+                  {t.data.company && `, ${t.data.company}`}
+                </span>
+              </figcaption>
+            </figure>
+          ))}
+        </div>
+      </div>
+    </section>
+  )
+}
+
+<style>
+  .testimonials__list {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr));
+    gap: 3rem;
+    margin-top: 2.5rem;
+  }
+
+  .quote blockquote p {
+    font-family: var(--font-serif);
+    font-style: italic;
+    font-size: var(--text-2xl);
+    line-height: 1.15;
+    letter-spacing: -0.01em;
+  }
+
+  .quote figcaption {
+    display: grid;
+    gap: 0.25rem;
+    margin-top: 1.5rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--line-2);
+  }
+
+  .quote__author {
+    font-weight: 600;
+  }
+</style>

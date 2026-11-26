@@ -1,0 +1,59 @@
+---
+import SectionLabel from './SectionLabel.astro';
+
+interface Props {
+  label: string;
+  num?: string;
+}
+const { label, num } = Astro.props;
+---
+
+<section class="page-hero">
+  <div class="page-hero__grid grid-paper" aria-hidden="true"></div>
+  <div class="container page-hero__inner">
+    <SectionLabel num={num} text={label} />
+    <h1 class="display page-hero__title"><slot name="title" /></h1>
+    <div class="page-hero__body">
+      <slot />
+    </div>
+  </div>
+</section>
+
+<style>
+  .page-hero {
+    position: relative;
+    padding-top: clamp(3.5rem, 8vw, 7rem);
+    padding-bottom: clamp(3rem, 6vw, 5rem);
+    border-bottom: 1px solid var(--line);
+    overflow: hidden;
+    background:
+      radial-gradient(42rem 28rem at 92% 0%, rgb(60 196 172 / 0.18), transparent 70%),
+      radial-gradient(30rem 20rem at 0% 100%, rgb(222 221 212 / 0.7), transparent 70%),
+      linear-gradient(180deg, var(--white) 0%, var(--paper) 75%);
+  }
+
+  .page-hero__grid {
+    position: absolute;
+    inset: 0;
+    mask-image: radial-gradient(ellipse 60% 90% at 85% 0%, #000 0%, transparent 70%);
+    -webkit-mask-image: radial-gradient(ellipse 60% 90% at 85% 0%, #000 0%, transparent 70%);
+    pointer-events: none;
+  }
+
+  .page-hero__inner {
+    position: relative;
+  }
+
+  .page-hero__title {
+    margin-top: 1.75rem;
+    max-width: 16ch;
+  }
+
+  .page-hero__body {
+    margin-top: 2rem;
+  }
+
+  .page-hero__body:empty {
+    display: none;
+  }
+</style>

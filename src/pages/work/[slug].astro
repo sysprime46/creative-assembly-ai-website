@@ -1,0 +1,364 @@
+---
+import type { GetStaticPaths } from 'astro';
+import { Image } from 'astro:assets';
+import { getCollection, render, type CollectionEntry } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import FlowDiagram from '../../components/FlowDiagram.astro';
+import CtaBand from '../../components/CtaBand.astro';
+import { serviceById } from '../../data/services';
+
+export const getStaticPaths = (async () => {
+  const work = (await getCollection('work', ({ data }) => !data.draft)).sort((a, b) => a.data.order - b.data.order);
+  return work.map((entry, i) => ({
+    params: { slug: entry.id },
+    props: {
+      entry,
+      prev: work[(i - 1 + work.length) % work.length],
+      next: work[(i + 1) % work.length],
+      total: work.length,
+    },
+  }));
+}) satisfies GetStaticPaths;
+
+interface Props {
+  entry: CollectionEntry<'work'>;
+  prev: CollectionEntry<'work'>;
+  next: CollectionEntry<'work'>;
+  total: number;
+}
+
+const { entry, prev, next, total } = Astro.props;
+const { Content } = await render(entry);
+const d = entry.data;
+const pad = (n: number) => String(n).padStart(2, '0');
+const svc = d.services.map((s) => serviceById[s]).sort((a, b) => a.code.localeCompare(b.code));
+
+const meta = [
+  { k: 'Client', v: d.client.name ?? d.client.descriptor },
+  { k: 'Location', v: `${d.client.location}, ${d.client.region}` },
+  { k: 'Size', v: d.client.size },
+  { k: 'Industry', v: d.client.industry },
+  { k: 'Platform', v: d.platform },
+  { k: 'Duration', v: d.duration },
+  { k: 'Team', v: d.team },
+].filter((m): m is { k: string; v: string } => Boolean(m.v));
+---
+
+<Base title={d.title} description={d.summary}>
+  <article class="case">
+    <header class="case-head">
+      <div class="container">
+        <nav class="case-head__nav" aria-label="Breadcrumb">
+          <a href="/work" class="link-arrow"><span class="arrow" aria-hidden="true">←</span> All work</a>
+          <span class="label">Case {pad(d.order)} / {pad(total)}</span>
+        </nav>
+
+        <div class="case-head__grid">
+          <div>
+            <ul class="case-head__services">
+              {
+                svc.map((s) => (
+                  <li>
+                    <a href={`/services#${s.anchor}`} class="chip">
+                      {s.code} · {s.title}
+                    </a>
+                  </li>
+                ))
+              }
+            </ul>
+            <h1 class="case-head__title">{d.title}</h1>
+            <p class="lede case-head__summary">{d.summary}</p>
+          </div>
+          <dl class="case-meta">
+            {
+              meta.map((m) => (
+                <div>
+                  <dt class="label">{m.k}</dt>
+                  <dd>{m.v}</dd>
+                </div>
+              ))
+            }
+          </dl>
+        </div>
+      </div>
+    </header>
+
+    <div class="container">
+      <figure class="case-cover duotone is-live chamfer">
+        <Image src={d.cover} alt={d.coverAlt} widths={[640, 960, 1280, 1800]} sizes="(min-width: 1360px) 1320px, 94vw" loading="eager" />
+      </figure>
+
+      {
+        d.metrics.length > 0 && (
+          <ul class="case-metrics" aria-label="Outcomes">
+            {d.metrics.map((m) => (
+              <li>
+                <span class="case-metrics__value">{m.value}</span>
+                <span class="case-metrics__label">{m.label}</span>
+              </li>
+            ))}
+          </ul>
+        )
+      }
+
+      {d.flow.length > 0 && <div class="case-flow reveal"><FlowDiagram steps={d.flow} /></div>}
+
+      <div class="case-body">
+        <div class="prose case-prose">
+          <Content />
+        </div>
+        <aside class="case-aside">
+          <div class="case-aside__sticky">
+            {
+              d.stack.length > 0 && (
+                <div>
+                  <p class="label">Stack</p>
+                  <ul class="chips case-aside__chips">
+                    {d.stack.map((s) => (
+                      <li class="chip">{s}</li>
+                    ))}
+                  </ul>
+                </div>
+              )
+            }
+            <div class="case-aside__cta">
+              <p>Working on something similar?</p>
+              <a href="/contact" class="btn btn--sm">Talk to us <span class="arrow" aria-hidden="true">→</span></a>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </div>
+
+    <nav class="case-pager container" aria-label="More engagements">
+      <a href={`/work/${prev.id}`} class="case-pager__link">
+        <span class="label">← Previous · Case {pad(prev.data.order)}</span>
+        <span class="case-pager__title">{prev.data.title}</span>
+      </a>
+      <a href={`/work/${next.id}`} class="case-pager__link case-pager__link--next">
+        <span class="label">Next · Case {pad(next.data.order)} →</span>
+        <span class="case-pager__title">{next.data.title}</span>
+      </a>
+    </nav>
+  </article>
+
+  <CtaBand />
+</Base>
+
+<style>
+  .case-head {
+    padding-top: clamp(2rem, 5vw, 3.5rem);
+    padding-bottom: clamp(2.5rem, 5vw, 4rem);
+  }
+
+  .case-head__nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: clamp(2rem, 5vw, 3.5rem);
+  }
+
+  .case-head__grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+    gap: 2.5rem clamp(2.5rem, 6vw, 6rem);
+    align-items: end;
+  }
+
+  .case-head__services {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    list-style: none;
+  }
+
+  .case-head__services .chip {
+    text-decoration: none;
+  }
+
+  .case-head__services .chip:hover {
+    border-color: var(--ink);
+    color: var(--ink);
+  }
+
+  .case-head__title {
+    margin-top: 1.5rem;
+    font-size: var(--text-3xl);
+    font-stretch: 116%;
+    font-weight: 620;
+    letter-spacing: -0.04em;
+    line-height: 1;
+  }
+
+  .case-head__summary {
+    margin-top: 1.5rem;
+  }
+
+  .case-meta {
+    display: grid;
+    border-top: 1px solid var(--ink);
+  }
+
+  .case-meta > div {
+    display: grid;
+    grid-template-columns: 6.5rem minmax(0, 1fr);
+    gap: 1rem;
+    padding: 0.7rem 0;
+    border-bottom: 1px solid var(--line-2);
+    font-size: var(--text-sm);
+  }
+
+  .case-meta dt {
+    padding-top: 0.15rem;
+  }
+
+  .case-cover {
+    margin: 0;
+    aspect-ratio: 21 / 9;
+  }
+
+  .case-cover :global(img) {
+    position: absolute;
+    inset: 0;
+  }
+
+  .case-metrics {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+    margin-top: 2px;
+    list-style: none;
+    background: var(--night);
+    color: var(--paper);
+  }
+
+  .case-metrics li {
+    display: grid;
+    gap: 0.6rem;
+    align-content: start;
+    padding: clamp(1.5rem, 3vw, 2.25rem);
+  }
+
+  .case-metrics li + li {
+    border-left: 1px solid var(--night-line);
+  }
+
+  .case-metrics__value {
+    font-size: var(--text-3xl);
+    font-stretch: 122%;
+    font-weight: 600;
+    letter-spacing: -0.05em;
+    line-height: 1;
+    color: var(--teal-bright);
+  }
+
+  .case-metrics__label {
+    max-width: 20rem;
+    color: var(--night-text);
+    font-size: var(--text-sm);
+  }
+
+  .case-flow {
+    margin-top: clamp(3.5rem, 7vw, 5.5rem);
+  }
+
+  .case-body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 18rem);
+    gap: clamp(2.5rem, 6vw, 6rem);
+    padding-block: clamp(3rem, 6vw, 5rem) var(--section);
+  }
+
+  .case-prose :global(h2:first-child) {
+    margin-top: 0;
+  }
+
+  .case-aside__sticky {
+    position: sticky;
+    top: calc(var(--header-h) + 2rem);
+    display: grid;
+    gap: 2rem;
+  }
+
+  .case-aside__chips {
+    margin-top: 0.8rem;
+  }
+
+  .case-aside__cta {
+    display: grid;
+    gap: 1rem;
+    justify-items: start;
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--line-2);
+    font-size: var(--text-lg);
+    font-stretch: 108%;
+    font-weight: 600;
+    letter-spacing: -0.015em;
+  }
+
+  .case-pager {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    border-top: 1px solid var(--ink);
+    margin-bottom: var(--section);
+  }
+
+  .case-pager__link {
+    display: grid;
+    gap: 0.6rem;
+    padding: 1.75rem 2rem 1.75rem 0;
+    text-decoration: none;
+  }
+
+  .case-pager__link--next {
+    padding: 1.75rem 0 1.75rem 2rem;
+    border-left: 1px solid var(--line-2);
+    text-align: right;
+  }
+
+  .case-pager__title {
+    font-size: var(--text-lg);
+    font-stretch: 108%;
+    font-weight: 600;
+    letter-spacing: -0.015em;
+    line-height: 1.25;
+    transition: color 0.2s var(--ease);
+  }
+
+  .case-pager__link:hover .case-pager__title {
+    color: var(--teal-deep);
+  }
+
+  @media (max-width: 960px) {
+    .case-head__grid,
+    .case-body {
+      grid-template-columns: 1fr;
+    }
+
+    .case-cover {
+      aspect-ratio: 16 / 10;
+    }
+
+    .case-aside__sticky {
+      position: static;
+    }
+  }
+
+  @media (max-width: 640px) {
+    .case-metrics li + li {
+      border-left: 0;
+      border-top: 1px solid var(--night-line);
+    }
+
+    .case-pager {
+      grid-template-columns: 1fr;
+    }
+
+    .case-pager__link--next {
+      padding-left: 0;
+      border-left: 0;
+      border-top: 1px solid var(--line-2);
+      text-align: left;
+    }
+  }
+</style>

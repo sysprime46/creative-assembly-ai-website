@@ -1,0 +1,43 @@
+---
+/** One page per published file in src/content/legal (e.g. /privacy). Drafts are not built. */
+import type { GetStaticPaths } from 'astro';
+import { getCollection, render, type CollectionEntry } from 'astro:content';
+import Base from '../layouts/Base.astro';
+import SectionLabel from '../components/SectionLabel.astro';
+
+export const getStaticPaths = (async () => {
+  const pages = await getCollection('legal', ({ data }) => !data.draft);
+  return pages.map((entry) => ({ params: { legal: entry.id }, props: { entry } }));
+}) satisfies GetStaticPaths;
+
+interface Props {
+  entry: CollectionEntry<'legal'>;
+}
+
+const { entry } = Astro.props;
+const { Content } = await render(entry);
+const updated = entry.data.updated?.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
+---
+
+<Base title={entry.data.title}>
+  <article class="section">
+    <div class="container legal">
+      <SectionLabel text="Legal" />
+      <h1 class="h2 legal__title">{entry.data.title}</h1>
+      {updated && <p class="label">Last updated {updated}</p>}
+      <div class="prose legal__body">
+        <Content />
+      </div>
+    </div>
+  </article>
+</Base>
+
+<style>
+  .legal__title {
+    margin: 1.5rem 0 1rem;
+  }
+
+  .legal__body {
+    margin-top: 2.5rem;
+  }
+</style>

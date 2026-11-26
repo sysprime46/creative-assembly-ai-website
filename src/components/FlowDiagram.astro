@@ -1,0 +1,118 @@
+---
+interface Props {
+  steps: { label: string; detail?: string }[];
+  title?: string;
+}
+const { steps, title = 'How it fits together' } = Astro.props;
+---
+
+<figure class="flow">
+  <figcaption class="label flow__title">{title}</figcaption>
+  <ol class="flow__steps">
+    {
+      steps.map((s, i) => (
+        <li class:list={['flow__step', { 'flow__step--ai': i > 0 && i < steps.length - 1 }]}>
+          <span class="flow__n">{String(i + 1).padStart(2, '0')}</span>
+          <span class="flow__label">{s.label}</span>
+          {s.detail && <span class="flow__detail">{s.detail}</span>}
+        </li>
+      ))
+    }
+  </ol>
+</figure>
+
+<style>
+  .flow {
+    margin: 0;
+  }
+
+  .flow__title {
+    display: block;
+    margin-bottom: 1rem;
+  }
+
+  .flow__steps {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(10.5rem, 1fr));
+    gap: 0;
+    list-style: none;
+    border: 1px solid var(--line-2);
+    background: var(--white);
+  }
+
+  .flow__step {
+    position: relative;
+    display: grid;
+    align-content: start;
+    gap: 0.4rem;
+    padding: 1.25rem 1.25rem 1.4rem;
+    border-right: 1px solid var(--line);
+  }
+
+  .flow__step:last-child {
+    border-right: 0;
+  }
+
+  /* connector arrow */
+  .flow__step:not(:last-child)::after {
+    content: '';
+    position: absolute;
+    top: 1.55rem;
+    right: -6px;
+    z-index: 1;
+    width: 11px;
+    height: 11px;
+    background: var(--white);
+    border-top: 1px solid var(--ink);
+    border-right: 1px solid var(--ink);
+    transform: rotate(45deg);
+  }
+
+  .flow__step--ai {
+    background: linear-gradient(180deg, rgb(60 196 172 / 0.12), transparent 70%);
+  }
+
+  .flow__n {
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    color: var(--teal-deep);
+  }
+
+  .flow__label {
+    font-size: var(--text-base);
+    font-stretch: 108%;
+    font-weight: 620;
+    letter-spacing: -0.01em;
+    line-height: 1.25;
+  }
+
+  .flow__detail {
+    font-family: var(--font-mono);
+    font-size: 0.74rem;
+    line-height: 1.5;
+    color: var(--ink-2);
+  }
+
+  @media (max-width: 720px) {
+    .flow__steps {
+      grid-template-columns: 1fr;
+    }
+
+    .flow__step {
+      border-right: 0;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .flow__step:last-child {
+      border-bottom: 0;
+    }
+
+    .flow__step:not(:last-child)::after {
+      top: auto;
+      right: auto;
+      bottom: -6px;
+      left: 1.5rem;
+      transform: rotate(135deg);
+    }
+  }
+</style>

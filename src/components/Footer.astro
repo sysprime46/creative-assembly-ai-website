@@ -1,0 +1,327 @@
+---
+import { getCollection } from 'astro:content';
+import Logo from './Logo.astro';
+import Icon, { type IconName } from './Icon.astro';
+import { nav, site } from '../config/site';
+import { services } from '../data/services';
+
+const legalPages = (await getCollection('legal', ({ data }) => !data.draft)).sort((a, b) =>
+  a.data.title.localeCompare(b.data.title),
+);
+const year = new Date().getFullYear();
+const hasDetails = site.phone || site.address.length > 0 || site.bookingUrl;
+---
+
+<footer class="site-footer night">
+  <div class="container">
+    <div class="footer-top">
+      <p class="label">Write to us</p>
+      <a class="footer-email" href={`mailto:${site.email}`}>{site.email}</a>
+    </div>
+
+    <div class="footer-grid">
+      <div class="footer-brand">
+        <Logo variant="reversed" height={30} />
+        <p>{site.tagline}</p>
+        {
+          site.certifications.length > 0 && (
+            <ul class="chips" aria-label="Certifications and partnerships">
+              {site.certifications.map((c) => (
+                <li class="chip">{c}</li>
+              ))}
+            </ul>
+          )
+        }
+      </div>
+
+      <nav class="footer-col" aria-label="Footer">
+        <p class="label">Company</p>
+        <ul>
+          {
+            nav.map((item) => (
+              <li>
+                <a href={item.href}>{item.label}</a>
+              </li>
+            ))
+          }
+          <li><a href="/contact">Contact</a></li>
+          {
+            site.careersUrl && (
+              <li>
+                <a href={site.careersUrl} rel="noopener">
+                  Careers
+                </a>
+              </li>
+            )
+          }
+        </ul>
+      </nav>
+
+      <div class="footer-col">
+        <p class="label">Services</p>
+        <ul>
+          {
+            services.map((s) => (
+              <li>
+                <a href={`/services#${s.anchor}`}>{s.title}</a>
+              </li>
+            ))
+          }
+        </ul>
+      </div>
+
+      <div class="footer-col footer-contact">
+        <p class="label">Contact</p>
+        <ul>
+          <li>
+            <a href={`mailto:${site.email}`}><Icon name="mail" size={16} />{site.email}</a>
+          </li>
+          {
+            hasDetails && (
+              <>
+                {site.phone && (
+                  <li>
+                    <a href={`tel:${site.phone.replace(/[^\d+]/g, '')}`}>
+                      <Icon name="phone" size={16} />
+                      {site.phone}
+                    </a>
+                  </li>
+                )}
+                {site.bookingUrl && (
+                  <li>
+                    <a href={site.bookingUrl} rel="noopener" target="_blank">
+                      <Icon name="calendar" size={16} />
+                      Book a call ↗
+                    </a>
+                  </li>
+                )}
+                {site.address.length > 0 && (
+                  <li class="footer-contact__row">
+                    <Icon name="map-pin" size={16} />
+                    <address>
+                      {site.address.map((line) => (
+                        <span>{line}</span>
+                      ))}
+                    </address>
+                  </li>
+                )}
+              </>
+            )
+          }
+        </ul>
+        {
+          site.social.length > 0 && (
+            <ul class="footer-social" aria-label="Social">
+              {site.social.map((s) => (
+                <li>
+                  <a href={s.href} rel="noopener" target="_blank" aria-label={s.label} title={s.label}>
+                    <Icon name={s.id as IconName} size={18} />
+                  </a>
+                </li>
+              ))}
+            </ul>
+          )
+        }
+      </div>
+
+      {
+        site.offices.length > 0 && (
+          <div class="footer-col footer-contact">
+            <p class="label">Offices</p>
+            <ul>
+              {site.offices.map((o) => (
+                <li class="footer-contact__row">
+                  <Icon name="building" size={16} />
+                  <span>{o}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )
+      }
+    </div>
+
+    <div class="footer-bottom">
+      <p>
+        © {year}
+        {site.legalName ?? site.name}
+        {site.registration && <span class="footer-sep">{site.registration}</span>}
+      </p>
+      {
+        legalPages.length > 0 && (
+          <ul class="footer-legal">
+            {legalPages.map((p) => (
+              <li>
+                <a href={`/${p.id}`}>{p.data.title}</a>
+              </li>
+            ))}
+          </ul>
+        )
+      }
+      <p class="label">Serving teams across Asia and the US</p>
+    </div>
+  </div>
+</footer>
+
+<style>
+  .site-footer {
+    padding-top: clamp(4rem, 8vw, 6.5rem);
+    padding-bottom: 2rem;
+    overflow: hidden;
+  }
+
+  .footer-top {
+    padding-bottom: clamp(3rem, 6vw, 5rem);
+    border-bottom: 1px solid var(--night-line);
+  }
+
+  .footer-email {
+    display: inline-block;
+    max-width: 100%;
+    margin-top: 0.8rem;
+    /* sized so a ~28-character address always fits on one line */
+    font-size: clamp(1rem, calc((100vw - 2 * var(--gutter)) / 17.5), 4.25rem);
+    font-stretch: 120%;
+    font-weight: 600;
+    letter-spacing: -0.045em;
+    line-height: 1;
+    text-decoration: none;
+    white-space: nowrap;
+    background: linear-gradient(currentColor, currentColor) 0 100% / 0 2px no-repeat;
+    padding-bottom: 0.12em;
+    transition:
+      background-size 0.5s var(--ease),
+      color 0.3s var(--ease);
+  }
+
+  .footer-email:hover {
+    color: var(--teal-bright);
+    background-size: 100% 2px;
+  }
+
+  .footer-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.6fr) repeat(auto-fit, minmax(10rem, 1fr));
+    gap: 2.5rem 3rem;
+    padding-block: 3.5rem;
+  }
+
+  .footer-brand p {
+    max-width: 22rem;
+    margin-top: 1.25rem;
+    color: var(--night-text);
+    font-size: var(--text-sm);
+  }
+
+  .footer-brand .chips {
+    margin-top: 1.25rem;
+  }
+
+  .footer-col ul {
+    display: grid;
+    gap: 0.55rem;
+    margin-top: 1rem;
+    list-style: none;
+    font-size: var(--text-sm);
+  }
+
+  .footer-col a {
+    color: var(--night-text);
+    text-decoration: none;
+    transition: color 0.2s var(--ease);
+  }
+
+  .footer-col a:hover {
+    color: var(--teal-bright);
+  }
+
+  .footer-col li,
+  address {
+    color: var(--night-text);
+    font-style: normal;
+  }
+
+  address span {
+    display: block;
+  }
+
+  .footer-contact a,
+  .footer-contact__row {
+    display: inline-flex;
+    align-items: flex-start;
+    gap: 0.6rem;
+  }
+
+  .footer-contact :global(.icon) {
+    margin-top: 0.15rem;
+    color: var(--teal-bright);
+  }
+
+  .footer-col .footer-social {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin-top: 1.25rem;
+  }
+
+  .footer-col .footer-social a {
+    display: grid;
+    place-items: center;
+    width: 2.4rem;
+    height: 2.4rem;
+    border: 1px solid var(--night-line);
+    color: var(--paper);
+    transition:
+      border-color 0.2s var(--ease),
+      color 0.2s var(--ease),
+      background-color 0.2s var(--ease);
+  }
+
+  .footer-col .footer-social a:hover {
+    border-color: var(--teal-bright);
+    color: var(--teal-bright);
+    background: rgb(60 196 172 / 0.08);
+  }
+
+  .footer-social :global(.icon) {
+    margin-top: 0;
+    color: inherit;
+  }
+
+  .footer-bottom {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem 2rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--night-line);
+    font-size: var(--text-xs);
+    color: var(--night-text);
+  }
+
+  .footer-sep::before {
+    content: '·';
+    margin: 0 0.6rem;
+  }
+
+  .footer-legal {
+    display: flex;
+    gap: 1.25rem;
+    list-style: none;
+  }
+
+  .footer-legal a {
+    color: var(--night-text);
+  }
+
+  @media (max-width: 760px) {
+    .footer-grid {
+      grid-template-columns: 1fr 1fr;
+    }
+
+    .footer-brand {
+      grid-column: 1 / -1;
+    }
+  }
+</style>
